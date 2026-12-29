@@ -1,9 +1,30 @@
-﻿<Application x:Class="GearAOIStudio.App"
+<Application x:Class="GearAOIStudio.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:GearAOIStudio"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:converters="clr-namespace:GearAOIStudio.Converters"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Light" />
+                <ui:ControlsDictionary />
+                <ResourceDictionary Source="Styles/DesignTokens.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <converters:BoolToVisibilityConverter x:Key="BoolToVis" />
+            <converters:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
+            <converters:InverseBoolConverter x:Key="InvBool" />
+            <converters:NullToVisibilityConverter x:Key="NullToVis" />
+            <converters:StatusToBrushConverter x:Key="StatusToBrush" />
+            <converters:StatusToBackgroundBrushConverter x:Key="StatusToBgBrush" />
+            <converters:StatusToTextConverter x:Key="StatusToText" />
+            <converters:ClassNameToBrushConverter x:Key="ClassToBrush" />
+            <converters:ClassNameToBgBrushConverter x:Key="ClassToBgBrush" />
+            <converters:AnomalyTypeToTextConverter x:Key="AnomalyToText" />
+            <converters:PercentConverter x:Key="ToPercent" />
+            <converters:MsConverter x:Key="ToMs" />
+            <converters:FileNameOnlyConverter x:Key="FileNameOnly" />
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

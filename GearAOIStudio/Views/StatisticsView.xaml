@@ -1,0 +1,214 @@
+<UserControl
+    x:Class="GearAOIStudio.Views.StatisticsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:GearAOIStudio.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1.15*" />
+            <RowDefinition Height="1*" />
+        </Grid.RowDefinitions>
+
+        <!--  Header  -->
+        <Grid Grid.Row="0" Margin="2,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="檢測結果統計" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding ExportStatisticsExcelCommand}"
+                    Content="匯出結果統計 Excel"
+                    Icon="{ui:SymbolIcon DocumentBulletList24}"
+                    IsEnabled="{Binding HasStatistics}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  KPI Row  -->
+        <UniformGrid
+            Grid.Row="1"
+            Margin="0,0,0,12"
+            Columns="6">
+            <Border Margin="0,0,4,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="檢測總張數" />
+                    <TextBlock
+                        FontSize="24"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding TotalInspected}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{StaticResource AoiSuccessBrush}"
+                        Style="{StaticResource CardLabelStyle}"
+                        Text="合格張數 (OK)" />
+                    <TextBlock
+                        FontSize="24"
+                        Foreground="{StaticResource AoiSuccessBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding OkCount}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Foreground="{StaticResource AoiDangerBrush}"
+                        Style="{StaticResource CardLabelStyle}"
+                        Text="異常張數 (NG)" />
+                    <TextBlock
+                        FontSize="24"
+                        Foreground="{StaticResource AoiDangerBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding NgCount}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="整體合格率" />
+                    <TextBlock
+                        FontSize="24"
+                        Foreground="{StaticResource AoiAccentBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding PassRate, Converter={StaticResource ToPercent}}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="累積偵測零件" />
+                    <TextBlock
+                        FontSize="24"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding TotalPartsDetected}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="4,0,0,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="平均推論耗時" />
+                    <TextBlock
+                        FontSize="22"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding AvgInferenceMs, Converter={StaticResource ToMs}}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!--  Charts Row  -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.9*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1.25*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  Donut Chart  -->
+            <Border Grid.Column="0" Style="{StaticResource FluentCardStyle}">
+                <DockPanel>
+                    <TextBlock
+                        Margin="0,0,0,6"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="合格比例" />
+                    <StackPanel
+                        Margin="0,6,0,0"
+                        HorizontalAlignment="Center"
+                        DockPanel.Dock="Bottom"
+                        Orientation="Horizontal">
+                        <Border
+                            Width="10"
+                            Height="10"
+                            Margin="0,0,5,0"
+                            Background="#107C10"
+                            CornerRadius="2" />
+                        <TextBlock
+                            Margin="0,0,14,0"
+                            FontSize="12"
+                            Text="OK 合格" />
+                        <Border
+                            Width="10"
+                            Height="10"
+                            Margin="0,0,5,0"
+                            Background="#C42B1C"
+                            CornerRadius="2" />
+                        <TextBlock FontSize="12" Text="NG 異常" />
+                    </StackPanel>
+                    <controls:DonutChartControl NgCount="{Binding NgCount}" OkCount="{Binding OkCount}" />
+                </DockPanel>
+            </Border>
+
+            <!--  Anomaly Breakdown Horizontal Bar Chart  -->
+            <Border Grid.Column="2" Style="{StaticResource FluentCardStyle}">
+                <DockPanel>
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="各種異常類型數量統計" />
+                    <controls:BarChartControl Items="{Binding AnomalyChartItems}" OrientationMode="Horizontal" />
+                </DockPanel>
+            </Border>
+
+            <!--  Class Totals Vertical Bar Chart  -->
+            <Border Grid.Column="4" Style="{StaticResource FluentCardStyle}">
+                <DockPanel>
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="各類別偵測零件總數" />
+                    <controls:BarChartControl Items="{Binding ClassChartItems}" OrientationMode="Vertical" />
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!--  Bottom Tables Row  -->
+        <Grid Grid.Row="3">
+            <Border
+                Grid.Column="0"
+                Padding="10"
+                Style="{StaticResource FluentCompactCardStyle}">
+                <DockPanel>
+                    <TextBlock
+                        Margin="4,0,0,6"
+                        DockPanel.Dock="Top"
+                        FontSize="14"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="異常類型明細統計表" />
+                    <DataGrid ItemsSource="{Binding AnomalyTable}" Style="{StaticResource FluentDataGridStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn
+                                Width="110"
+                                Binding="{Binding AnomalyName}"
+                                Header="異常類型" />
+                            <DataGridTextColumn
+                                Width="60"
+                                Binding="{Binding Count}"
+                                Header="次數" />
+                            <DataGridTextColumn
+                                Width="90"
+                                Binding="{Binding RatioOfNg, Converter={StaticResource ToPercent}}"
+                                Header="佔 NG 比例" />
+                            <DataGridTextColumn
+                                Width="*"
+                                Binding="{Binding Description}"
+                                Header="判定說明" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

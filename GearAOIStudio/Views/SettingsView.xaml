@@ -1,0 +1,307 @@
+<UserControl
+    x:Class="GearAOIStudio.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Header  -->
+        <Grid Grid.Row="0" Margin="2,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="檢測條件與配方設定" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Appearance="Secondary"
+                    Command="{Binding ResetDefaultsCommand}"
+                    Content="還原"
+                    Icon="{ui:SymbolIcon ArrowReset24}"
+                    IsEnabled="{Binding CanResetToDefault}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Appearance="Secondary"
+                    Command="{Binding SaveCommand}"
+                    Content="儲存"
+                    Icon="{ui:SymbolIcon Save24}"
+                    IsEnabled="{Binding IsDirty}" />
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding ApplyCommand}"
+                    Content="套用"
+                    Icon="{ui:SymbolIcon Checkmark24}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Body  -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  Left: Recipes List  -->
+            <Border Grid.Column="0" Style="{StaticResource FluentCardStyle}">
+                <DockPanel>
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="檢測配方清單" />
+
+                    <UniformGrid
+                        Margin="0,10,0,0"
+                        Columns="2"
+                        DockPanel.Dock="Bottom">
+                        <ui:Button
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Stretch"
+                            Appearance="Secondary"
+                            Command="{Binding AddRecipeCommand}"
+                            Content="新增配方"
+                            Icon="{ui:SymbolIcon Add24}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            HorizontalAlignment="Stretch"
+                            Appearance="Secondary"
+                            Command="{Binding DeleteRecipeCommand}"
+                            Content="刪除配方"
+                            Icon="{ui:SymbolIcon Delete24}"
+                            IsEnabled="{Binding IsSelectedRecipeDeletable}"
+                            ToolTip="僅可刪除自訂配方（系統預設配方受保護）" />
+                    </UniformGrid>
+
+                    <ListBox
+                        HorizontalContentAlignment="Stretch"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ItemsSource="{Binding Recipes}"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        SelectedItem="{Binding SelectedRecipe}">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,3" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Grid>
+                                                <Border
+                                                    x:Name="SelFrame"
+                                                    Padding="1"
+                                                    Background="Transparent"
+                                                    BorderBrush="Transparent"
+                                                    BorderThickness="1"
+                                                    CornerRadius="6">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <Border
+                                                    x:Name="SelIndicator"
+                                                    Width="3"
+                                                    Margin="2,9,0,9"
+                                                    HorizontalAlignment="Left"
+                                                    Background="{StaticResource AoiAccentBrush}"
+                                                    CornerRadius="1.5"
+                                                    Visibility="Collapsed" />
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="SelFrame" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="SelFrame" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                    <Setter TargetName="SelFrame" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                                    <Setter TargetName="SelIndicator" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="9,8" CornerRadius="6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                            <Setter Property="BorderThickness" Value="1" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource AoiSuccessBgBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource AoiSuccessBorderBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <!--  Status Badges Row  -->
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <Border
+                                                Padding="6,1"
+                                                Background="{DynamicResource SubtleFillColorTertiaryBrush}"
+                                                Style="{StaticResource FluentBadgeStyle}"
+                                                Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock
+                                                    FontSize="10.5"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="預設" />
+                                            </Border>
+                                            <Border
+                                                Padding="6,1"
+                                                Background="{StaticResource AoiAccentBgBrush}"
+                                                Style="{StaticResource FluentBadgeStyle}"
+                                                Visibility="{Binding IsCustomized, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock
+                                                    FontSize="10.5"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{StaticResource AoiAccentBrush}"
+                                                    Text="自訂" />
+                                            </Border>
+                                            <Border
+                                                Margin="5,0,0,0"
+                                                Padding="6,1"
+                                                Background="{StaticResource AoiWarningBgBrush}"
+                                                Style="{StaticResource FluentBadgeStyle}"
+                                                Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock
+                                                    FontSize="10.5"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{StaticResource AoiWarningBrush}"
+                                                    Text="未儲存" />
+                                            </Border>
+                                        </StackPanel>
+
+                                        <TextBlock
+                                            FontSize="12.5"
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Name}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Margin="0,2,0,0"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding SummaryText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!--  Right: Editor  -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!--  Recipe Basic Info Card  -->
+                    <Border Margin="0,0,0,12" Style="{StaticResource FluentCardStyle}">
+                        <StackPanel IsEnabled="{Binding IsSelectedRecipeEditable}">
+                            <TextBlock
+                                Margin="0,0,0,10"
+                                Style="{StaticResource SectionTitleStyle}"
+                                Text="配方基本設定" />
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                Style="{StaticResource CardLabelStyle}"
+                                Text="配方名稱" />
+                            <ui:TextBox Margin="0,0,0,10" Text="{Binding RecipeName, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                Style="{StaticResource CardLabelStyle}"
+                                Text="判定規則說明" />
+                            <ui:TextBox
+                                MinHeight="48"
+                                Margin="0,0,0,12"
+                                AcceptsReturn="True"
+                                Text="{Binding RecipeDescription, UpdateSourceTrigger=PropertyChanged}"
+                                TextWrapping="Wrap" />
+
+                            <UniformGrid Columns="3">
+                                <ui:ToggleSwitch
+                                    Margin="0,0,8,8"
+                                    Content="錯件檢測"
+                                    IsChecked="{Binding EnableWrongPartDetection}" />
+                                <ui:ToggleSwitch
+                                    Margin="0,0,8,8"
+                                    Content="瑕疵檢測"
+                                    IsChecked="{Binding EnableDefectDetection}" />
+                                <ui:ToggleSwitch
+                                    Margin="0,0,0,8"
+                                    Content="無零件判 NG"
+                                    IsChecked="{Binding RequireAtLeastOnePart}" />
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!--  Per-Class Rules Table  -->
+                    <Border Margin="0,0,0,12" Style="{StaticResource FluentCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                Style="{StaticResource SectionTitleStyle}"
+                                Text="各類別允許條件與數量規則" />
+                            <TextBlock
+                                Margin="0,0,0,10"
+                                Style="{StaticResource CaptionStyle}"
+                                Text="取消勾選「允許出現」時，若影像中出現該類別即判為錯件 NG；勾選「瑕疵類」則判為外觀瑕疵。" />
+
+                            <DataGrid
+                                IsEnabled="{Binding IsSelectedRecipeEditable}"
+                                IsReadOnly="{Binding IsSelectedRecipeEditable, Converter={StaticResource InvBool}}"
+                                ItemsSource="{Binding EditableClassRules}"
+                                Style="{StaticResource FluentDataGridStyle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn
+                                        Width="0.95*"
+                                        Binding="{Binding ClassName}"
+                                        Header="類別"
+                                        IsReadOnly="True" />
+                                    <DataGridTextColumn
+                                        Width="1.45*"
+                                        Binding="{Binding DisplayName}"
+                                        Header="說明"
+                                        IsReadOnly="True" />
+                                    <DataGridCheckBoxColumn
+                                        Width="0.65*"
+                                        Binding="{Binding IsAllowed, UpdateSourceTrigger=PropertyChanged}"
+                                        Header="允許" />
+                                    <DataGridCheckBoxColumn
+                                        Width="0.65*"
+                                        Binding="{Binding IsDefectClass, UpdateSourceTrigger=PropertyChanged}"
+                                        Header="瑕疵" />
+                                    <DataGridTextColumn
+                                        Width="0.65*"
+                                        Binding="{Binding MinCount, UpdateSourceTrigger=PropertyChanged}"
+                                        Header="最少" />
+                                    <DataGridTextColumn
+                                        Width="0.65*"
+                                        Binding="{Binding MaxCount, UpdateSourceTrigger=PropertyChanged}"
+                                        Header="最多" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

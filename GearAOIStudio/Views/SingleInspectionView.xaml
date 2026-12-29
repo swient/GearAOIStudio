@@ -1,0 +1,354 @@
+<UserControl
+    x:Class="GearAOIStudio.Views.SingleInspectionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:GearAOIStudio.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Page Header  -->
+        <Grid Grid.Row="0" Margin="2,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="單張影像檢測" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding SaveAnnotatedImageCommand}"
+                    Content="儲存標示圖"
+                    Icon="{ui:SymbolIcon ImageMultiple24}"
+                    IsEnabled="{Binding HasResult}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Action Toolbar  -->
+        <Border
+            Grid.Row="1"
+            Margin="0,0,0,10"
+            Style="{StaticResource FluentCompactCardStyle}">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <ui:Button
+                        Margin="0,0,6,0"
+                        Appearance="Primary"
+                        Command="{Binding OpenImageCommand}"
+                        Content="開啟影像"
+                        Icon="{ui:SymbolIcon FolderOpen24}" />
+
+                    <Separator Margin="2,4,10,4" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+
+                    <ui:Button
+                        Padding="7,5"
+                        Appearance="Secondary"
+                        Command="{Binding PrevSampleCommand}"
+                        ToolTip="上一張">
+                        <ui:SymbolIcon FontSize="14" Symbol="ChevronLeft24" />
+                    </ui:Button>
+                    <ComboBox
+                        Width="220"
+                        Margin="4,0"
+                        FontSize="12"
+                        ItemsSource="{Binding SampleFiles}"
+                        SelectedItem="{Binding SelectedSamplePath}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource FileNameOnly}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ui:Button
+                        Padding="7,5"
+                        Appearance="Secondary"
+                        Command="{Binding NextSampleCommand}"
+                        ToolTip="下一張">
+                        <ui:SymbolIcon FontSize="14" Symbol="ChevronRight24" />
+                    </ui:Button>
+                </StackPanel>
+
+                <!--  Overlay Toggles (F06)  -->
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal">
+                    <CheckBox
+                        Margin="0,0,10,0"
+                        Content="偵測框"
+                        FontSize="12"
+                        IsChecked="{Binding ShowBoxes}" />
+                    <CheckBox
+                        Margin="0,0,10,0"
+                        Content="信心分數"
+                        FontSize="12"
+                        IsChecked="{Binding ShowConfidence}" />
+                    <CheckBox
+                        Margin="0,0,10,0"
+                        Content="座標"
+                        FontSize="12"
+                        IsChecked="{Binding ShowCoordinates}" />
+                    <CheckBox
+                        Content="GT 標註"
+                        FontSize="12"
+                        IsChecked="{Binding ShowGroundTruth}"
+                        IsEnabled="{Binding HasGroundTruth}"
+                        ToolTip="顯示 dataset/labels 人工標註框（綠色虛線）以供比對" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!--  Main Workspace  -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.65*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!--  Interactive Annotated Canvas  -->
+            <Border
+                Grid.Column="0"
+                Padding="8"
+                Style="{StaticResource FluentCompactCardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <controls:AnnotatedImageCanvas
+                        Grid.Row="0"
+                        Detections="{Binding Detections}"
+                        GroundTruths="{Binding GroundTruths}"
+                        IsAlertActive="{Binding IsAlertBorderVisible}"
+                        SelectedBox="{Binding SelectedBox}"
+                        ShowBoxes="{Binding ShowBoxes}"
+                        ShowConfidence="{Binding ShowConfidence}"
+                        ShowCoordinates="{Binding ShowCoordinates}"
+                        ShowGroundTruth="{Binding ShowGroundTruth}"
+                        SourceImage="{Binding CurrentImage}" />
+
+                    <!--  Canvas Footer Info  -->
+                    <Border
+                        Grid.Row="1"
+                        Margin="2,8,2,0"
+                        Padding="10,6"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        CornerRadius="6">
+                        <DockPanel>
+                            <TextBlock
+                                DockPanel.Dock="Right"
+                                FontSize="11.5"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding ThresholdInfo}" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!--  Right Inspector Panel  -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!--  F14 OK / NG Verdict Hero Card  -->
+                <Border
+                    Grid.Row="0"
+                    Margin="0,0,0,10"
+                    Padding="16,14"
+                    Background="{Binding Status, Converter={StaticResource StatusToBgBrush}}"
+                    BorderBrush="{Binding Status, Converter={StaticResource StatusToBrush}}"
+                    BorderThickness="1.5"
+                    CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="11.5"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="綜合合格判定" />
+                            <TextBlock
+                                FontSize="26"
+                                FontWeight="Bold"
+                                Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"
+                                Text="{Binding Status, Converter={StaticResource StatusToText}}" />
+                            <TextBlock
+                                Margin="0,4,0,0"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="{Binding ReasonsText}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="推論耗時" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Text="{Binding InferenceMs, Converter={StaticResource ToMs}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!--  F04 / F05 Counting Cards  -->
+                <UniformGrid
+                    Grid.Row="1"
+                    Margin="0,0,0,10"
+                    Columns="4">
+                    <Border Margin="0,0,4,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardLabelStyle}" Text="總數" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Text="{Binding TotalCount}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="2,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear13Brush}"
+                                Text="Gear13" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear13Brush}"
+                                Text="{Binding Gear13Count}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="2,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear14Brush}"
+                                Text="Gear14" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear14Brush}"
+                                Text="{Binding Gear14Count}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="4,0,0,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource NGGearBrush}"
+                                Text="NGGear" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource NGGearBrush}"
+                                Text="{Binding NgGearCount}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!--  Mini Class Distribution Chart  -->
+                <Border
+                    Grid.Row="2"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource FluentCompactCardStyle}">
+                    <StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,6"
+                            FontSize="13.5"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="分類計數分佈" />
+                        <controls:BarChartControl Height="92" Items="{Binding ClassCountItems}" />
+                    </StackPanel>
+                </Border>
+
+                <!--  F02 / F03 Detection Coordinate Table  -->
+                <Border
+                    Grid.Row="3"
+                    Padding="10"
+                    Style="{StaticResource FluentCompactCardStyle}">
+                    <DockPanel>
+                        <DockPanel Margin="4,0,4,6" DockPanel.Dock="Top">
+                            <TextBlock
+                                FontSize="13.5"
+                                Style="{StaticResource SectionTitleStyle}"
+                                Text="偵測框與定位座標明細" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="點選列可高亮框" />
+                        </DockPanel>
+                        <DataGrid
+                            ItemsSource="{Binding Detections}"
+                            SelectedItem="{Binding SelectedBox}"
+                            Style="{StaticResource FluentDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="36"
+                                    Binding="{Binding Index}"
+                                    Header="#" />
+                                <DataGridTemplateColumn Width="84" Header="類別">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding ClassName, Converter={StaticResource ClassToBgBrush}}" Style="{StaticResource FluentBadgeStyle}">
+                                                <TextBlock
+                                                    FontSize="11.5"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{Binding ClassName, Converter={StaticResource ClassToBrush}}"
+                                                    Text="{Binding ClassName}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn
+                                    Width="68"
+                                    Binding="{Binding Confidence, Converter={StaticResource ToPercent}}"
+                                    Header="信心分數" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    Binding="{Binding BBoxText}"
+                                    Header="座標" />
+                                <DataGridTextColumn
+                                    Width="70"
+                                    Binding="{Binding FlagText}"
+                                    Header="狀態" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

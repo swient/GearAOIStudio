@@ -1,0 +1,304 @@
+<UserControl
+    x:Class="GearAOIStudio.Views.LiveCameraView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:GearAOIStudio.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Header  -->
+        <Grid Grid.Row="0" Margin="2,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="即時影像檢測" />
+            </StackPanel>
+            <ui:Button
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Appearance="Secondary"
+                Command="{Binding SaveSnapshotCommand}"
+                Content="儲存快照"
+                Icon="{ui:SymbolIcon Camera24}"
+                IsEnabled="{Binding HasLiveFrame}" />
+        </Grid>
+
+        <!--  Controls Bar  -->
+        <Border
+            Grid.Row="1"
+            Margin="0,0,0,10"
+            Style="{StaticResource FluentCompactCardStyle}">
+            <DockPanel LastChildFill="False">
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal">
+                    <TextBlock
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        FontSize="12.5"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="攝影機編號：" />
+                    <ComboBox
+                        Width="68"
+                        Margin="0,0,10,0"
+                        FontSize="12.5"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                        ItemsSource="{Binding CameraIndices}"
+                        SelectedItem="{Binding SelectedCameraIndex}" />
+
+                    <ui:Button
+                        Margin="0,0,6,0"
+                        Appearance="Primary"
+                        Command="{Binding StartCameraCommand}"
+                        Content="啟動攝影機"
+                        Icon="{ui:SymbolIcon Video24}"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}" />
+                    <ui:Button
+                        Margin="0,0,6,0"
+                        Appearance="Secondary"
+                        Command="{Binding StartSimulatedStreamCommand}"
+                        Content="模擬資料夾串流"
+                        Icon="{ui:SymbolIcon PlayCircle24}"
+                        IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                        ToolTip="無實體攝影機時，循環讀取 dataset/images 模擬即時檢測與 FPS 監控" />
+                    <ui:Button
+                        Appearance="Danger"
+                        Command="{Binding StopCaptureCommand}"
+                        Content="停止"
+                        Icon="{ui:SymbolIcon Stop24}"
+                        IsEnabled="{Binding IsRunning}" />
+                </StackPanel>
+
+                <TextBlock
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding ModeStatusText}" />
+            </DockPanel>
+        </Border>
+
+        <!--  Main View  -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.8*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+
+            <!--  Live Feed Canvas  -->
+            <Border
+                Grid.Column="0"
+                Padding="8"
+                Style="{StaticResource FluentCompactCardStyle}">
+                <controls:AnnotatedImageCanvas
+                    Detections="{Binding LiveDetections}"
+                    IsAlertActive="{Binding IsAlertBorderVisible}"
+                    PreserveViewOnFrameUpdate="True"
+                    SelectedBox="{Binding SelectedBox}"
+                    ShowBoxes="True"
+                    ShowConfidence="True"
+                    ShowCoordinates="True"
+                    SourceImage="{Binding LiveFrame}" />
+            </Border>
+
+            <!--  Telemetry & Verdict  -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!--  FPS Hero Card  -->
+                <Border
+                    Grid.Row="0"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource FluentCardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardLabelStyle}" Text="即時處理速度 (FPS)" />
+                            <TextBlock
+                                FontSize="34"
+                                FontWeight="Bold"
+                                Foreground="{StaticResource AoiAccentBrush}"
+                                Text="{Binding CurrentFps, StringFormat={}{0:F1}}" />
+                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                <Run Text="解析度：" />
+                                <Run Text="{Binding ResolutionText, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource CardLabelStyle}"
+                                Text="單幀推論耗時" />
+                            <TextBlock
+                                Margin="0,2,0,6"
+                                HorizontalAlignment="Right"
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Text="{Binding CurrentInferenceMs, Converter={StaticResource ToMs}}" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                FontSize="11.5"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                <Run Text="已處理幀數：" />
+                                <Run Text="{Binding FramesProcessed, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!--  Live Verdict  -->
+                <Border
+                    Grid.Row="1"
+                    Margin="0,0,0,10"
+                    Padding="14,12"
+                    Background="{Binding LiveStatus, Converter={StaticResource StatusToBgBrush}}"
+                    BorderBrush="{Binding LiveStatus, Converter={StaticResource StatusToBrush}}"
+                    BorderThickness="1.5"
+                    CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="11.5"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="即時判定狀態" />
+                        <TextBlock
+                            FontSize="22"
+                            FontWeight="Bold"
+                            Foreground="{Binding LiveStatus, Converter={StaticResource StatusToBrush}}"
+                            Text="{Binding LiveStatus, Converter={StaticResource StatusToText}}" />
+                        <TextBlock
+                            Margin="0,2,0,0"
+                            FontSize="12"
+                            Text="{Binding LiveReasonsText}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!--  Class Counters  -->
+                <UniformGrid
+                    Grid.Row="2"
+                    Margin="0,0,0,10"
+                    Columns="4">
+                    <Border Margin="0,0,3,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardLabelStyle}" Text="總數" />
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Text="{Binding LiveTotalCount}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="2,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="11.5"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear13Brush}"
+                                Text="Gear13" />
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear13Brush}"
+                                Text="{Binding LiveGear13Count}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="2,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="11.5"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear14Brush}"
+                                Text="Gear14" />
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource Gear14Brush}"
+                                Text="{Binding LiveGear14Count}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="3,0,0,0" Style="{StaticResource FluentCompactCardStyle}">
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="11.5"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource NGGearBrush}"
+                                Text="NGGear" />
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource NGGearBrush}"
+                                Text="{Binding LiveNgGearCount}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!--  Live Detections List  -->
+                <Border
+                    Grid.Row="3"
+                    Padding="10"
+                    Style="{StaticResource FluentCompactCardStyle}">
+                    <DockPanel>
+                        <TextBlock
+                            Margin="4,0,0,6"
+                            DockPanel.Dock="Top"
+                            FontSize="13.5"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="當前畫面偵測目標" />
+                        <DataGrid
+                            ItemsSource="{Binding LiveDetections}"
+                            SelectedItem="{Binding SelectedBox}"
+                            Style="{StaticResource FluentDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="34"
+                                    Binding="{Binding Index}"
+                                    Header="#" />
+                                <DataGridTemplateColumn Width="84" Header="類別">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding ClassName, Converter={StaticResource ClassToBgBrush}}" Style="{StaticResource FluentBadgeStyle}">
+                                                <TextBlock
+                                                    FontSize="11.5"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{Binding ClassName, Converter={StaticResource ClassToBrush}}"
+                                                    Text="{Binding ClassName}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn
+                                    Width="64"
+                                    Binding="{Binding Confidence, Converter={StaticResource ToPercent}}"
+                                    Header="信心" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    Binding="{Binding BBoxText}"
+                                    Header="座標" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

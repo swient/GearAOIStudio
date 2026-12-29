@@ -1,0 +1,441 @@
+<UserControl
+    x:Class="GearAOIStudio.Views.EvaluationView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:GearAOIStudio.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Header  -->
+        <Grid Grid.Row="0" Margin="2,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="模型評估報告" />
+            </StackPanel>
+            <ui:Button
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Appearance="Primary"
+                Command="{Binding ExportEvaluationExcelCommand}"
+                Content="匯出評估報告 Excel"
+                Icon="{ui:SymbolIcon DocumentBulletList24}"
+                IsEnabled="{Binding HasSummary}" />
+        </Grid>
+
+        <!--  Dataset Config Bar  -->
+        <Border
+            Grid.Row="1"
+            Margin="0,0,0,10"
+            Style="{StaticResource FluentCompactCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Text="影像：" />
+                    <ui:TextBox
+                        Grid.Column="1"
+                        FontSize="12"
+                        Text="{Binding ImagesFolder}" />
+                    <ui:Button
+                        Grid.Column="2"
+                        Margin="4,0,10,0"
+                        Appearance="Secondary"
+                        Command="{Binding BrowseImagesFolderCommand}"
+                        Content="瀏覽" />
+
+                    <TextBlock
+                        Grid.Column="3"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Text="標註：" />
+                    <ui:TextBox
+                        Grid.Column="4"
+                        FontSize="12"
+                        Text="{Binding LabelsFolder}" />
+                    <ui:Button
+                        Grid.Column="5"
+                        Margin="4,0,10,0"
+                        Appearance="Secondary"
+                        Command="{Binding BrowseLabelsFolderCommand}"
+                        Content="瀏覽" />
+
+                    <StackPanel Grid.Column="6" Orientation="Horizontal">
+                        <ui:Button
+                            Margin="0,0,6,0"
+                            Appearance="Secondary"
+                            Command="{Binding CancelEvaluationCommand}"
+                            Content="取消"
+                            Visibility="{Binding IsEvaluating, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Appearance="Primary"
+                            Command="{Binding RunEvaluationCommand}"
+                            Content="執行驗證集評估"
+                            Icon="{ui:SymbolIcon Play24}"
+                            IsEnabled="{Binding IsEvaluating, Converter={StaticResource InvBool}}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ProgressBar
+                        Height="6"
+                        VerticalAlignment="Center"
+                        Maximum="{Binding ProgressTotal}"
+                        Minimum="0"
+                        Value="{Binding ProgressCurrent}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="12,0,0,0"
+                        FontSize="11.5"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding StatusText}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!--  6 Benchmark KPI Cards  -->
+        <UniformGrid
+            Grid.Row="2"
+            Margin="0,0,0,10"
+            Columns="6">
+            <Border Margin="0,0,4,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="Precision" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource AoiAccentBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.Precision, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="Recall" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource Gear14Brush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.Recall, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="mAP@50" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource AoiSuccessBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.Map50, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="mAP@50-95" />
+                    <TextBlock
+                        FontSize="20"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.Map50To95, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="總計數正確率" />
+                    <TextBlock
+                        FontSize="20"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.TotalCountAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="4,0,0,0" Style="{StaticResource FluentCompactCardStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="合格判定正確率" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource AoiWarningBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.JudgmentAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!--  Details Tabs + Visual Comparison  -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.45*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+
+            <Border
+                Grid.Column="0"
+                Padding="10"
+                Style="{StaticResource FluentCompactCardStyle}">
+                <TabControl SelectedIndex="{Binding SelectedTabIndex}">
+                    <!--  Tab 1: Per-class Metrics & Charts  -->
+                    <TabItem Header="各類別指標">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="1.1*" />
+                                <RowDefinition Height="10" />
+                                <RowDefinition Height="1*" />
+                            </Grid.RowDefinitions>
+
+                            <DataGrid
+                                Grid.Row="0"
+                                ItemsSource="{Binding ClassMetrics}"
+                                Style="{StaticResource FluentDataGridStyle}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="82" Header="類別">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding ClassName, Converter={StaticResource ClassToBgBrush}}" Style="{StaticResource FluentBadgeStyle}">
+                                                    <TextBlock
+                                                        FontSize="11.5"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{Binding ClassName, Converter={StaticResource ClassToBrush}}"
+                                                        Text="{Binding ClassName}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn
+                                        Width="56"
+                                        Binding="{Binding GroundTruthCount}"
+                                        Header="GT 數" />
+                                    <DataGridTextColumn
+                                        Width="44"
+                                        Binding="{Binding TruePositives}"
+                                        Header="TP" />
+                                    <DataGridTextColumn
+                                        Width="44"
+                                        Binding="{Binding FalsePositives}"
+                                        Header="FP" />
+                                    <DataGridTextColumn
+                                        Width="44"
+                                        Binding="{Binding FalseNegatives}"
+                                        Header="FN" />
+                                    <DataGridTextColumn
+                                        Width="74"
+                                        Binding="{Binding Precision, Converter={StaticResource ToPercent}}"
+                                        Header="Precision" />
+                                    <DataGridTextColumn
+                                        Width="66"
+                                        Binding="{Binding Recall, Converter={StaticResource ToPercent}}"
+                                        Header="Recall" />
+                                    <DataGridTextColumn
+                                        Width="66"
+                                        Binding="{Binding Ap50, Converter={StaticResource ToPercent}}"
+                                        Header="AP@50" />
+                                    <DataGridTextColumn
+                                        Width="82"
+                                        Binding="{Binding Ap50To95, Converter={StaticResource ToPercent}}"
+                                        Header="AP@50-95" />
+                                    <DataGridTextColumn
+                                        Width="*"
+                                        Binding="{Binding ClassCountAccuracy, Converter={StaticResource ToPercent}}"
+                                        Header="計數正確率" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <UniformGrid
+                                Grid.Row="2"
+                                Columns="3"
+                                Rows="2">
+                                <Border Margin="0,0,6,6" Style="{StaticResource FluentSubtleCardStyle}">
+                                    <DockPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            DockPanel.Dock="Top"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="各類別 Precision (%)" />
+                                        <controls:BarChartControl Items="{Binding ClassPrecisionItems}" MaxValueOverride="100" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Margin="0,0,6,6" Style="{StaticResource FluentSubtleCardStyle}">
+                                    <DockPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            DockPanel.Dock="Top"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="各類別 Recall (%)" />
+                                        <controls:BarChartControl Items="{Binding ClassRecallItems}" MaxValueOverride="100" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Margin="0,0,0,6" Style="{StaticResource FluentSubtleCardStyle}">
+                                    <DockPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            DockPanel.Dock="Top"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="各類別 AP@50 (%)" />
+                                        <controls:BarChartControl Items="{Binding ClassAp50Items}" MaxValueOverride="100" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Margin="0,0,6,0" Style="{StaticResource FluentSubtleCardStyle}">
+                                    <DockPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            DockPanel.Dock="Top"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="各類別 AP@50-95 (%)" />
+                                        <controls:BarChartControl Items="{Binding ClassAp50To95Items}" MaxValueOverride="100" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Margin="0,0,6,0" Style="{StaticResource FluentSubtleCardStyle}">
+                                    <DockPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            DockPanel.Dock="Top"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="各類別計數正確率 (%)" />
+                                        <controls:BarChartControl Items="{Binding CountAccChartItems}" MaxValueOverride="100" />
+                                    </DockPanel>
+                                </Border>
+                            </UniformGrid>
+                        </Grid>
+                    </TabItem>
+
+                    <!--  Tab 2: Defect Missed Cases (F13)  -->
+                    <TabItem Header="瑕疵漏檢">
+                        <DataGrid
+                            Margin="0,8,0,0"
+                            ItemsSource="{Binding DefectMissedCases}"
+                            SelectedItem="{Binding SelectedErrorCase}"
+                            Style="{StaticResource FluentDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="200"
+                                    Binding="{Binding FileName}"
+                                    Header="檔名" />
+                                <DataGridTextColumn
+                                    Width="76"
+                                    Binding="{Binding Expected}"
+                                    Header="實際標註" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    Binding="{Binding Actual}"
+                                    Header="模型輸出" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+
+                    <!--  Tab 3: Misjudged OK/NG Images (F14)  -->
+                    <TabItem Header="判錯影像">
+                        <DataGrid
+                            Margin="0,8,0,0"
+                            ItemsSource="{Binding MisjudgedCases}"
+                            SelectedItem="{Binding SelectedErrorCase}"
+                            Style="{StaticResource FluentDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="200"
+                                    Binding="{Binding FileName}"
+                                    Header="檔名" />
+                                <DataGridTextColumn
+                                    Width="52"
+                                    Binding="{Binding Category}"
+                                    Header="類型" />
+                                <DataGridTextColumn
+                                    Width="76"
+                                    Binding="{Binding Expected}"
+                                    Header="預期判定" />
+                                <DataGridTextColumn
+                                    Width="76"
+                                    Binding="{Binding Actual}"
+                                    Header="實際判定" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    Binding="{Binding Reason}"
+                                    Header="誤差原因" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+
+                    <!--  Tab 5: All FP/FN Detection Errors  -->
+                    <TabItem Header="偵測誤差">
+                        <DataGrid
+                            Margin="0,8,0,0"
+                            ItemsSource="{Binding DetectionErrors}"
+                            SelectedItem="{Binding SelectedErrorCase}"
+                            Style="{StaticResource FluentDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="200"
+                                    Binding="{Binding FileName}"
+                                    Header="檔名" />
+                                <DataGridTextColumn
+                                    Width="90"
+                                    Binding="{Binding Category}"
+                                    Header="誤差類型" />
+                                <DataGridTextColumn
+                                    Width="88"
+                                    Binding="{Binding Expected}"
+                                    Header="預期" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    Binding="{Binding Actual}"
+                                    Header="實際" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+                </TabControl>
+            </Border>
+
+            <!--  Right Panel: Confusion Matrix on metrics tab, Visual GT vs Pred on other tabs  -->
+            <Border
+                Grid.Column="2"
+                Padding="8"
+                Style="{StaticResource FluentCompactCardStyle}">
+                <Grid>
+                    <controls:ConfusionMatrixView Rows="{Binding ConfusionMatrixRows}" Visibility="{Binding IsPerClassMetricsTab, Converter={StaticResource BoolToVis}}" />
+                    <controls:AnnotatedImageCanvas
+                        Detections="{Binding PreviewDetections}"
+                        GroundTruths="{Binding PreviewGroundTruths}"
+                        SelectedBox="{Binding PreviewSelectedBox}"
+                        SelectedGroundTruth="{Binding PreviewSelectedGroundTruth}"
+                        ShowBoxes="True"
+                        ShowConfidence="True"
+                        ShowCoordinates="True"
+                        ShowGroundTruth="True"
+                        SourceImage="{Binding PreviewImage}"
+                        Visibility="{Binding IsPerClassMetricsTab, Converter={StaticResource InvBoolToVis}}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
