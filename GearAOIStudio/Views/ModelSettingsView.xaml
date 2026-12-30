@@ -26,6 +26,27 @@
                         <TextBlock
                             Margin="0,0,0,4"
                             Style="{StaticResource CardLabelStyle}"
+                            Text="模型版本" />
+                        <Grid Margin="0,0,0,8">
+                            <ComboBox
+                                DisplayMemberPath="DisplayName"
+                                FontSize="12"
+                                ItemsSource="{Binding AvailableModels}"
+                                SelectedItem="{Binding SelectedModel}"
+                                ToolTip="切換 models 資料夾中的 YOLO ONNX 模型版本" />
+                            <!--  以「選擇模型」載入的自訂檔案：僅顯示檔名，不列入版本清單  -->
+                            <TextBlock
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                IsHitTestVisible="False"
+                                Text="{Binding CustomModelName, StringFormat={}{0}（自訂模型）}"
+                                Visibility="{Binding IsCustomModel, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            Style="{StaticResource CardLabelStyle}"
                             Text="YOLO ONNX 模型檔案" />
                         <DockPanel Margin="0,0,0,14">
                             <ui:Button

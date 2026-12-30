@@ -172,6 +172,33 @@ public partial class SingleInspectionViewModel : ObservableObject
         }
     }
 
+    /// <summary>更換模型時清除單張檢測結果。</summary>
+    public void ClearInspection()
+    {
+        CurrentResult = null;
+        CurrentImage = null;
+        CurrentImagePath = string.Empty;
+        CurrentFileName = "尚未載入影像";
+        SelectedBox = null;
+        SelectedSamplePath = null;
+
+        Detections.Clear();
+        GroundTruths.Clear();
+        HasGroundTruth = false;
+        ClassCountItems.Clear();
+
+        Status = InspectionStatus.Pending;
+        IsAlertBorderVisible = false;
+        TotalCount = 0;
+        Gear13Count = 0;
+        Gear14Count = 0;
+        NgGearCount = 0;
+        InferenceMs = 0;
+        ThresholdInfo = $"Conf ≥ {_main.Settings.ConfidenceThreshold:F2}  |  IoU NMS = {_main.Settings.IouThreshold:F2}";
+        ReasonsText = "模型已更換，單張檢測結果已清除，請重新選擇影像進行檢測";
+        _main.StatusBarMessage = "模型已更換，單張與批次檢測結果已清除，請重新執行檢測。";
+    }
+
     public void ReEvaluateWithActiveRecipe()
     {
         if (CurrentResult == null) return;

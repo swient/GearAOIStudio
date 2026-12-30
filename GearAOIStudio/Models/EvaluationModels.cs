@@ -125,9 +125,22 @@ public sealed class EvaluationSummary
     public int WrongPartCorrectImages { get; set; }
     public double WrongPartAccuracy => TotalImages > 0 ? (double)WrongPartCorrectImages / TotalImages : 0;
     public int GtWrongPartImages { get; set; }
+    /// <summary>GT 判定有錯件且模型也判定有錯件的影像數。</summary>
+    public int WrongPartDetectedImages { get; set; }
+    /// <summary>錯件命中率：只看 GT 有錯件的影像，模型是否也能判定出錯件。</summary>
+    public double WrongPartHitRate => GtWrongPartImages > 0 ? (double)WrongPartDetectedImages / GtWrongPartImages : 0;
 
     // F13 Defect Class Metrics
     public ClassEvaluationMetrics? DefectMetrics { get; set; }
+
+    // F15 Defect Judgment Accuracy
+    public int DefectCorrectImages { get; set; }
+    public double DefectAccuracy => TotalImages > 0 ? (double)DefectCorrectImages / TotalImages : 0;
+    public int GtDefectImages { get; set; }
+    /// <summary>GT 判定有瑕疵且模型也判定有瑕疵的影像數。</summary>
+    public int DefectDetectedImages { get; set; }
+    /// <summary>瑕疵命中率：只看 GT 有瑕疵的影像，模型是否也能判定出瑕疵。</summary>
+    public double DefectHitRate => GtDefectImages > 0 ? (double)DefectDetectedImages / GtDefectImages : 0;
 
     // F14 OK/NG Judgment Accuracy
     public int CorrectJudgmentImages { get; set; }

@@ -13,6 +13,9 @@ public partial class ModelSettingsViewModel : ObservableObject
     private bool _initializing = true;
 
     [ObservableProperty] private string _modelPath = string.Empty;
+    [ObservableProperty] private ModelOption? _selectedModel;
+    [ObservableProperty] private bool _isCustomModel;
+    [ObservableProperty] private string _customModelName = string.Empty;
     [ObservableProperty] private bool _useGpu;
     [ObservableProperty] private double _confidenceThreshold = 0.25;
     [ObservableProperty] private double _iouThreshold = 0.45;
@@ -21,6 +24,9 @@ public partial class ModelSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _enableVisualAlert = true;
 
     public bool IsGpuAvailable => YoloOnnxDetector.IsGpuAvailable;
+
+    /// <summary>models 資料夾內可切換的模型。</summary>
+    public List<ModelOption> AvailableModels { get; } = [];
 
     public ModelSettingsViewModel(MainViewModel main)
     {
@@ -33,9 +39,23 @@ public partial class ModelSettingsViewModel : ObservableObject
         EnableSoundAlert = _main.Settings.EnableSoundAlert;
         EnableVisualAlert = _main.Settings.EnableVisualAlert;
         _initializing = false;
+
+        RefreshAvailableModels();
     }
 
-    partial void OnModelPathChanged(string value) => ApplyChange(reloadModel: true);
+    partial void OnModelPathChanged(string value)
+    {
+        SyncSelectedModel();
+        ApplyChange(reloadModel: true, modelSwitched: true);
+    }
+
+    partial void OnSelectedModelChanged(ModelOption? value)
+    {
+        if (_initializing || value == null) return;
+        if (!string.Equals(value.Path, ModelPath, StringComparison.OrdinalIgnoreCase))
+            ModelPath = value.Path;
+    }
+
     partial void OnUseGpuChanged(bool value) => ApplyChange(reloadModel: true);
     partial void OnConfidenceThresholdChanged(double value) => ApplyChange(reloadModel: false);
     partial void OnIouThresholdChanged(double value) => ApplyChange(reloadModel: false);
@@ -43,7 +63,32 @@ public partial class ModelSettingsViewModel : ObservableObject
     partial void OnEnableSoundAlertChanged(bool value) => ApplyChange(reloadModel: false);
     partial void OnEnableVisualAlertChanged(bool value) => ApplyChange(reloadModel: false);
 
-    private void ApplyChange(bool reloadModel)
+    /// <summary>重新掃描 models 資料夾，建立可切換的模型版本清單。</summary>
+    private void RefreshAvailableModels()
+    {
+        AvailableModels.Clear();
+        foreach (var path in AppPaths.GetAvailableModels())
+            AvailableModels.Add(new ModelOption(path, Path.GetFileName(path)));
+
+        SyncSelectedModel();
+    }
+
+    private void SyncSelectedModel()
+    {
+        if (string.IsNullOrWhiteSpace(ModelPath)) return;
+
+        // 使用「選擇模型」載入的自訂檔案不在清單內：僅顯示目前檔名，不寫入模型版本清單
+        var match = AvailableModels.FirstOrDefault(
+            m => string.Equals(m.Path, ModelPath, StringComparison.OrdinalIgnoreCase));
+
+        IsCustomModel = match == null;
+        CustomModelName = match == null ? Path.GetFileName(ModelPath) : string.Empty;
+
+        if (!ReferenceEquals(match, SelectedModel))
+            SelectedModel = match;
+    }
+
+    private void ApplyChange(bool reloadModel, bool modelSwitched = false)
     {
         if (_initializing) return;
 
@@ -57,6 +102,20 @@ public partial class ModelSettingsViewModel : ObservableObject
         if (reloadModel && !_main.TryLoadModel(ModelPath))
         {
             _main.StatusBarMessage = "模型載入失敗，請確認是否為有效的 YOLOv8/11 ONNX 模型。";
+            return;
+        }
+
+        if (modelSwitched)
+        {
+            // 切換模型後不自動重新評估，僅儲存設定並清除既有檢測與評估資訊
+            _main.SaveSettings();
+            _main.BatchVm.ClearInspectionResults();
+            _main.SingleVm.ClearInspection();
+            _main.LiveVm.ClearInspection();
+            _main.EvaluationVm.ClearEvaluation();
+            _main.StatusBarMessage =
+                $"已切換模型：{_main.Detector.ModelName}（{_main.Detector.ExecutionProvider}），" +
+                "檢測與評估資訊已清除，請重新執行檢測與評估。";
             return;
         }
 

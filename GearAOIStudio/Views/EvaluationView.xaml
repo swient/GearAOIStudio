@@ -123,11 +123,11 @@
             </Grid>
         </Border>
 
-        <!--  6 Benchmark KPI Cards  -->
+        <!--  Benchmark KPI Cards  -->
         <UniformGrid
             Grid.Row="2"
             Margin="0,0,0,10"
-            Columns="6">
+            Columns="8">
             <Border Margin="0,0,4,0" Style="{StaticResource FluentCompactCardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource CardLabelStyle}" Text="Precision" />
@@ -176,7 +176,7 @@
                         Text="{Binding Summary.TotalCountAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
                 </StackPanel>
             </Border>
-            <Border Margin="4,0,0,0" Style="{StaticResource FluentCompactCardStyle}">
+            <Border Margin="3,0" Style="{StaticResource FluentCompactCardStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource CardLabelStyle}" Text="合格判定正確率" />
                     <TextBlock
@@ -184,6 +184,32 @@
                         Foreground="{StaticResource AoiWarningBrush}"
                         Style="{StaticResource KpiValueStyle}"
                         Text="{Binding Summary.JudgmentAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border
+                Margin="3,0"
+                Style="{StaticResource FluentCompactCardStyle}"
+                ToolTip="{Binding Summary.GtWrongPartImages, StringFormat='GT 含錯件影像數：{0} 張'}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="錯件判定正確率" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource AoiDangerBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.WrongPartAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
+                </StackPanel>
+            </Border>
+            <Border
+                Margin="0,0,4,0"
+                Style="{StaticResource FluentCompactCardStyle}"
+                ToolTip="{Binding Summary.GtDefectImages, StringFormat='GT 含瑕疵影像數：{0} 張'}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardLabelStyle}" Text="瑕疵判定正確率" />
+                    <TextBlock
+                        FontSize="20"
+                        Foreground="{StaticResource AoiDangerBrush}"
+                        Style="{StaticResource KpiValueStyle}"
+                        Text="{Binding Summary.DefectAccuracy, Converter={StaticResource ToPercent}, FallbackValue='--'}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

@@ -257,6 +257,32 @@ public partial class LiveCameraViewModel : ObservableObject
         }
     }
 
+    /// <summary>更換模型時停止即時檢測並清除畫面、偵測框與統計數值。</summary>
+    public void ClearInspection()
+    {
+        var cts = _cts;
+        StopCapture();
+        cts?.Dispose();
+        _lastResult = null;
+        _captureTask = null;
+
+        LiveDetections.Clear();
+        SelectedBox = null;
+        LiveFrame = null;
+        CurrentFps = 0;
+        CurrentInferenceMs = 0;
+        ResolutionText = "--";
+        LiveStatus = InspectionStatus.Pending;
+        IsAlertBorderVisible = false;
+        LiveTotalCount = 0;
+        LiveGear13Count = 0;
+        LiveGear14Count = 0;
+        LiveNgGearCount = 0;
+        LiveReasonsText = "模型已更換，請重新啟動即時檢測";
+        FramesProcessed = 0;
+        ModeStatusText = "模型已更換，即時檢測已停止，請重新啟動";
+    }
+
     [RelayCommand]
     private void SaveSnapshot()
     {

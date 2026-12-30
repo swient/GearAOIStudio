@@ -237,6 +237,12 @@ public sealed class ChartDataPoint
     public string ColorHex { get; set; } = "#0F6CBD";
 }
 
+/// <summary>模型下拉選單項目。</summary>
+public sealed record ModelOption(string Path, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
 public static class AppPaths
 {
     public static string FindWorkspaceRoot()
@@ -266,35 +272,89 @@ public static class AppPaths
         => Directory.Exists(Path.Combine(root, "models")) &&
            Directory.Exists(Path.Combine(root, "dataset"));
 
-    /// <summary>優先取得程式所在目錄下 models 資料夾中的 ONNX 模型。</summary>
-    public static string? FindModelInBaseDirectory()
+    /// <summary>models 資料夾內建模型檔名。</summary>
+    private static readonly string[] BuiltInModelFileNames =
+    [
+        "gear_yolo11n_640_nonms_fp32_v1.0.onnx",
+        "gear_yolo11n_640_nonms_fp32_v2.0.onnx"
+    ];
+
+    /// <summary>可搜尋模型檔案的資料夾：程式所在目錄優先，其次為工作區根目錄。</summary>
+    private static IEnumerable<string> CandidateModelDirectories()
     {
-        var modelsDir = Path.Combine(AppContext.BaseDirectory, "models");
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in new[] { AppContext.BaseDirectory, FindWorkspaceRoot() })
+        {
+            var dir = Path.Combine(root, "models");
+            if (Directory.Exists(dir) && seen.Add(dir))
+                yield return dir;
+        }
+    }
+
+    /// <summary>在指定 models 資料夾中挑選預設模型（v2.0 → v1.0 → 其餘依檔名新到舊）。</summary>
+    private static string? PickPreferredModel(string modelsDir)
+    {
         if (!Directory.Exists(modelsDir)) return null;
 
-        var preferred = Path.Combine(modelsDir, "gear_yolo11n_640_fp32_nonms_v1.0.onnx");
-        if (File.Exists(preferred)) return preferred;
+        foreach (var name in BuiltInModelFileNames)
+        {
+            var candidate = Path.Combine(modelsDir, name);
+            if (File.Exists(candidate)) return candidate;
+        }
 
         return Directory.GetFiles(modelsDir, "*.onnx")
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
+    }
+
+    /// <summary>優先取得程式所在目錄下 models 資料夾中的 ONNX 模型（新版本優先）。</summary>
+    public static string? FindModelInBaseDirectory()
+        => PickPreferredModel(Path.Combine(AppContext.BaseDirectory, "models"));
+
+    /// <summary>列出所有可用的 ONNX 模型（新版本排在前面），供模型下拉選單使用。</summary>
+    public static List<string> GetAvailableModels()
+    {
+        var models = new List<string>();
+        foreach (var dir in CandidateModelDirectories())
+            models.AddRange(Directory.GetFiles(dir, "*.onnx"));
+
+        return models
+            .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .OrderByDescending(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>解析設定中的模型路徑：存在就沿用，否則用檔名到 models 資料夾重新定位，最後退回預設模型。</summary>
+    public static string ResolveModelPath(string? savedPath)
+    {
+        if (!string.IsNullOrWhiteSpace(savedPath))
+        {
+            var fileName = Path.GetFileName(savedPath);
+            var candidates = new[] { savedPath }
+                .Concat(CandidateModelDirectories().Select(dir => Path.Combine(dir, fileName)));
+
+            foreach (var candidate in candidates)
+            {
+                if (File.Exists(candidate)) return candidate;
+            }
+        }
+
+        return DefaultModelPath;
     }
 
     public static string DefaultModelPath
     {
         get
         {
-            var root = FindWorkspaceRoot();
-            var candidate = Path.Combine(root, "models", "gear_yolo11n_640_fp32_nonms_v1.0.onnx");
-            if (File.Exists(candidate)) return candidate;
-
-            var modelsDir = Path.Combine(root, "models");
-            if (Directory.Exists(modelsDir))
+            foreach (var dir in CandidateModelDirectories())
             {
-                var first = Directory.GetFiles(modelsDir, "*.onnx").FirstOrDefault();
-                if (first != null) return first;
+                var preferred = PickPreferredModel(dir);
+                if (preferred != null) return preferred;
             }
-            return candidate;
+
+            var modelsDir = Path.Combine(FindWorkspaceRoot(), "models");
+            return Path.Combine(modelsDir, BuiltInModelFileNames[0]);
         }
     }
 

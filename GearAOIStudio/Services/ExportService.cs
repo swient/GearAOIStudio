@@ -48,8 +48,8 @@ public sealed class ExportService
         var list = results.ToList();
         WriteWorkbook(filePath,
         [
-            ("結果統計摘要", BuildSummaryRows(list), [28, 22, 18, 28]),
-            ("檢測結果明細", BuildDetailRows(list), [20, 28, 10, 10, 10, 10, 10, 12, 22, 42, 12, 12, 24]),
+            ("結果統計摘要", BuildSummaryRows(list), [30, 22, 20, 30]),
+            ("檢測結果明細", BuildDetailRows(list), [20, 28, 10, 10, 10, 10, 10, 28, 12, 22, 42, 12, 12, 24]),
             ("偵測框座標明細", BuildBoxRows(list), [26, 8, 12, 12, 10, 10, 10, 10, 12, 12, 10])
         ]);
     }
@@ -120,6 +120,8 @@ public sealed class ExportService
         int ng = list.Count(r => r.Status == InspectionStatus.NG);
         double passRate = total > 0 ? (double)ok / total : 0;
         double avgMs = total > 0 ? list.Average(r => r.InferenceMs) : 0;
+        int totalParts = list.Sum(r => r.TotalCount);
+        double avgParts = total > 0 ? (double)totalParts / total : 0;
 
         var rows = new List<List<XCell>>
         {
@@ -129,10 +131,21 @@ public sealed class ExportService
             new() { Text("合格張數 (OK)"), Num(ok), Text("完全符合檢測規則"), Text("") },
             new() { Text("不合格張數 (NG)"), Num(ng), Text("違反任一檢測規則"), Text("") },
             new() { Text("合格率 (%)"), Text($"{passRate * 100:F2}%"), Text("OK 張數 ÷ 總張數"), Text("") },
+            new() { Text("累積偵測零件總數"), Num(totalParts), Text("所有影像偵測到的零件總數"), Text($"平均每張 {avgParts:F2} 個") },
             new() { Text("平均推論耗時 (ms)"), Num(Math.Round(avgMs, 2)), Text("單張平均推論速度"), Text("") },
             new() { Text(""), Text(""), Text(""), Text("") },
-            new() { Header("異常類型統計"), Header("出現次數"), Header("佔NG比例"), Header("說明") }
+            new() { Header("各類別偵測零件總數"), Header("偵測數量"), Header("佔零件總數比例"), Header("說明") }
         };
+
+        foreach (var (className, desc) in ResolveClassTotals(list))
+        {
+            int cnt = list.Sum(r => r.ClassCounts.GetValueOrDefault(className, 0));
+            double ratio = totalParts > 0 ? (double)cnt / totalParts : 0;
+            rows.Add([Text(className), Num(cnt), Text($"{ratio * 100:F1}%"), Text(desc)]);
+        }
+
+        rows.Add([Text(""), Text(""), Text(""), Text("")]);
+        rows.Add([Header("異常類型統計"), Header("出現次數"), Header("佔NG比例"), Header("說明")]);
 
         foreach (var anomaly in new[] { AnomalyType.Defect, AnomalyType.WrongPart, AnomalyType.CountShortage, AnomalyType.CountExcess, AnomalyType.NoPart })
         {
@@ -142,6 +155,33 @@ public sealed class ExportService
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// 依「標準類別優先、其餘依名稱排序」回傳要統計的類別清單與說明文字。
+    /// 標準類別即使偵測數量為 0 也會列出，方便比對配方。
+    /// </summary>
+    private static List<(string ClassName, string Description)> ResolveClassTotals(List<InspectionResult> list)
+    {
+        var result = new List<(string, string)>
+        {
+            ("Gear13", "合格類別 Gear13 偵測框總數"),
+            ("Gear14", "合格類別 Gear14 偵測框總數"),
+            ("NGGear", "瑕疵類別 NGGear 偵測框總數")
+        };
+
+        var known = result.Select(x => x.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var others = list
+            .SelectMany(r => r.ClassCounts.Keys)
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(k => !known.Contains(k))
+            .OrderBy(k => k, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in others)
+            result.Add((name, $"{name} 類別偵測框總數"));
+
+        return result;
     }
 
     private static List<List<XCell>> BuildEvaluationRows(EvaluationSummary eval)
@@ -158,6 +198,16 @@ public sealed class ExportService
             new() { Text("mAP@50-95"), Text($"{eval.Map50To95 * 100:F2}%"), Text("IoU 0.50:0.05:0.95") },
             new() { Text("總計數正確率"), Text($"{eval.TotalCountAccuracy * 100:F2}%"), Text($"{eval.ExactTotalCountImages}/{eval.TotalImages}") },
             new() { Text("合格判定正確率"), Text($"{eval.JudgmentAccuracy * 100:F2}%"), Text($"{eval.CorrectJudgmentImages}/{eval.TotalImages}") },
+            new()
+            {
+                Text("錯件判定正確率"), Text($"{eval.WrongPartAccuracy * 100:F2}%"),
+                Text($"{eval.WrongPartCorrectImages}/{eval.TotalImages}（GT 含錯件 {eval.GtWrongPartImages} 張，命中率 {eval.WrongPartHitRate * 100:F1}%）")
+            },
+            new()
+            {
+                Text("瑕疵判定正確率"), Text($"{eval.DefectAccuracy * 100:F2}%"),
+                Text($"{eval.DefectCorrectImages}/{eval.TotalImages}（GT 含瑕疵 {eval.GtDefectImages} 張，命中率 {eval.DefectHitRate * 100:F1}%）")
+            },
             new() { Text(""), Text(""), Text("") },
             new()
             {
@@ -232,7 +282,7 @@ public sealed class ExportService
             {
                 Header("檢測時間"), Header("檔名"), Header("總數"),
                 Header("Gear13"), Header("Gear14"), Header("NGGear"),
-                Header("判定結果"), Header("信心門檻"), Header("異常類型"),
+                Header("各類別數量"), Header("判定結果"), Header("信心門檻"), Header("異常類型"),
                 Header("異常原因"), Header("推論(ms)"), Header("寬x高"), Header("配方名稱")
             }
         };
@@ -247,6 +297,7 @@ public sealed class ExportService
                 Num(r.Gear13Count),
                 Num(r.Gear14Count),
                 Num(r.NGGearCount),
+                Text(r.ClassCountsSummary),
                 new XCell(r.Status.ToString(), false, statusStyle),
                 Num(Math.Round(r.ConfidenceThreshold, 2)),
                 Text(r.AnomalySummary),

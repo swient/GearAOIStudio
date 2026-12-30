@@ -56,6 +56,96 @@ public partial class EvaluationViewModel : ObservableObject
         _labelsFolder = AppPaths.DefaultDatasetLabelsPath;
     }
 
+    private bool _isSyncingFolders;
+    private static readonly string[] LabelFolderNames = ["labels", "label", "annotations"];
+    private static readonly string[] ImageFolderNames = ["images", "image", "img"];
+
+    /// <summary>選擇新的影像資料夾時自動清除舊評估結果，並嘗試在同層尋找標註資料夾。</summary>
+    partial void OnImagesFolderChanged(string value)
+    {
+        if (_isSyncingFolders) return;
+
+        ClearEvaluationResults("已選擇新的影像資料夾，評估結果已清除，請重新執行評估");
+
+        var found = FindCompanionFolder(value, ImageFolderNames, LabelFolderNames);
+        if (found != null && !string.Equals(found, LabelsFolder, StringComparison.OrdinalIgnoreCase))
+        {
+            _isSyncingFolders = true;
+            try { LabelsFolder = found; }
+            finally { _isSyncingFolders = false; }
+            StatusText = $"已選擇影像資料夾，並自動帶入標註資料夾：{found}";
+        }
+    }
+
+    /// <summary>選擇新的標註資料夾時自動清除舊評估結果，並嘗試在同層尋找影像資料夾。</summary>
+    partial void OnLabelsFolderChanged(string value)
+    {
+        if (_isSyncingFolders) return;
+
+        ClearEvaluationResults("已選擇新的標註資料夾，評估結果已清除，請重新執行評估");
+
+        var found = FindCompanionFolder(value, LabelFolderNames, ImageFolderNames);
+        if (found != null && !string.Equals(found, ImagesFolder, StringComparison.OrdinalIgnoreCase))
+        {
+            _isSyncingFolders = true;
+            try { ImagesFolder = found; }
+            finally { _isSyncingFolders = false; }
+            StatusText = $"已選擇標註資料夾，並自動帶入影像資料夾：{found}";
+        }
+    }
+
+    /// <summary>
+    /// 依選定資料夾嘗試找出對應的夥伴資料夾（不分大小寫）。
+    /// 先沿路徑尋找 sources 命名的層級並替換為 targets（保留 train/val 等子資料夾），
+    /// 例如 yolo_dataset/images/train → yolo_dataset/labels/train；
+    /// 找不到時再退回尋找與選定資料夾同層的目標資料夾。
+    /// </summary>
+    private static string? FindCompanionFolder(string? folder, string[] sources, string[] targets)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return null;
+        var full = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (!Directory.Exists(full)) return null;
+
+        char sep = Path.DirectorySeparatorChar;
+        string root = Path.GetPathRoot(full) ?? string.Empty;
+        string relative = full.Length > root.Length ? full[root.Length..] : string.Empty;
+        var segments = relative.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+
+        // 由深到淺替換路徑中對應的資料夾層級
+        for (int i = segments.Length - 1; i >= 0; i--)
+        {
+            if (!sources.Any(n => string.Equals(n, segments[i], StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            foreach (var target in targets)
+            {
+                var replaced = (string[])segments.Clone();
+                replaced[i] = target;
+                // 先試完整路徑（含子資料夾），再逐層縮短，最後才試到替換層級本身
+                for (int keep = replaced.Length; keep >= i + 1; keep--)
+                {
+                    var candidate = Path.Combine(root, string.Join(sep, replaced.Take(keep)));
+                    if (Directory.Exists(candidate))
+                        return candidate;
+                }
+            }
+        }
+
+        // 退回：尋找與選定資料夾同層的目標資料夾
+        var parent = Path.GetDirectoryName(full);
+        if (string.IsNullOrEmpty(parent) || !Directory.Exists(parent)) return null;
+
+        foreach (var dir in Directory.EnumerateDirectories(parent))
+        {
+            var name = Path.GetFileName(dir);
+            if (targets.Any(t => string.Equals(t, name, StringComparison.OrdinalIgnoreCase)))
+                return dir;
+        }
+        return null;
+    }
+
     partial void OnSelectedErrorCaseChanged(MisjudgedCase? value)
     {
         PreviewSelectedBox = null;
@@ -162,6 +252,47 @@ public partial class EvaluationViewModel : ObservableObject
 
     /// <summary>相容舊呼叫名稱。</summary>
     public void RefreshWithActiveRecipe() => RefreshFromCache();
+
+    /// <summary>清除既有評估資訊（切換模型後呼叫，不重新執行推論與評估）。</summary>
+    public void ClearEvaluation()
+        => ClearEvaluationResults("模型已更換，評估資訊已清除，請重新執行評估");
+
+    private void ClearEvaluationResults(string? statusMessage)
+    {
+        if (IsEvaluating)
+        {
+            _cts?.Cancel();
+            _cts = null;
+            IsEvaluating = false;
+        }
+
+        Summary = null;
+        HasSummary = false;
+
+        ConfusionMatrixRows.Clear();
+        ClassMetrics.Clear();
+        CountAccChartItems.Clear();
+        ClassPrecisionItems.Clear();
+        ClassRecallItems.Clear();
+        ClassAp50Items.Clear();
+        ClassAp50To95Items.Clear();
+        MetricChartItems.Clear();
+        DefectMissedCases.Clear();
+        MisjudgedCases.Clear();
+        DetectionErrors.Clear();
+
+        SelectedErrorCase = null;
+        PreviewImage = null;
+        PreviewDetections.Clear();
+        PreviewGroundTruths.Clear();
+        PreviewSelectedBox = null;
+        PreviewSelectedGroundTruth = null;
+
+        ProgressCurrent = 0;
+        ProgressTotal = 1;
+        if (statusMessage != null)
+            StatusText = statusMessage;
+    }
 
     [RelayCommand]
     private async Task RunEvaluationAsync()
@@ -280,6 +411,8 @@ public partial class EvaluationViewModel : ObservableObject
         MetricChartItems.Add(new ChartDataPoint { Label = "mAP@50-95", Value = result.Map50To95 * 100, DisplayValue = $"{result.Map50To95:P1}", ColorHex = "#5C2D91" });
         MetricChartItems.Add(new ChartDataPoint { Label = "總計數正確率", Value = result.TotalCountAccuracy * 100, DisplayValue = $"{result.TotalCountAccuracy:P1}", ColorHex = "#0078D4" });
         MetricChartItems.Add(new ChartDataPoint { Label = "合格判定正確率", Value = result.JudgmentAccuracy * 100, DisplayValue = $"{result.JudgmentAccuracy:P1}", ColorHex = "#CA5010" });
+        MetricChartItems.Add(new ChartDataPoint { Label = "錯件判定正確率", Value = result.WrongPartAccuracy * 100, DisplayValue = $"{result.WrongPartAccuracy:P1}", ColorHex = "#D83B01" });
+        MetricChartItems.Add(new ChartDataPoint { Label = "瑕疵判定正確率", Value = result.DefectAccuracy * 100, DisplayValue = $"{result.DefectAccuracy:P1}", ColorHex = "#C42B1C" });
 
         DefectMissedCases.Clear();
         foreach (var m in result.DefectMissedCases) DefectMissedCases.Add(m);

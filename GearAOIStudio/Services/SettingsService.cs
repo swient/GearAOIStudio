@@ -23,12 +23,9 @@ public sealed class SettingsService
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                 if (loaded != null && loaded.Recipes.Count > 0)
                 {
-                    // 模型檔案優先使用程式所在目錄下的 models
-                    var baseModel = AppPaths.FindModelInBaseDirectory();
-                    if (!string.IsNullOrEmpty(baseModel))
-                        loaded.ModelPath = baseModel;
-                    else if (string.IsNullOrWhiteSpace(loaded.ModelPath) || !File.Exists(loaded.ModelPath))
-                        loaded.ModelPath = AppPaths.DefaultModelPath;
+                    // 模型路徑：沿用設定中仍存在的模型，
+                    // 找不到時以檔名到程式所在目錄的 models 重新定位，最後退回預設模型
+                    loaded.ModelPath = AppPaths.ResolveModelPath(loaded.ModelPath);
 
                     // 資料集路徑優先使用程式所在目錄下的 dataset
                     loaded.DefaultDatasetPath = AppPaths.DefaultDatasetImagesPath;

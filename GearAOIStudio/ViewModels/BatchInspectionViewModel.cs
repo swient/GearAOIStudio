@@ -50,6 +50,56 @@ public partial class BatchInspectionViewModel : ObservableObject
 
     partial void OnSelectedFilterChanged(string value) => ApplyFilter();
 
+    private bool _discardPendingResults;
+
+    /// <summary>選擇／輸入新的影像資料夾時，自動清除既有的批次檢測結果。</summary>
+    partial void OnFolderPathChanged(string value) => ClearBatchResults(value);
+
+    private void ClearBatchResults(string? newFolder)
+    {
+        if (IsRunning || _allResults.Count == 0) return;
+
+        ResetBatchResults();
+        ProgressText = $"已切換影像資料夾（{newFolder}），舊的批次檢測結果已清除";
+        _main.StatusBarMessage = ProgressText;
+    }
+
+    /// <summary>更換模型時清除批次檢測結果（保留資料夾設定），避免舊模型結果誤導。</summary>
+    public void ClearInspectionResults()
+    {
+        bool hadResults = _allResults.Count > 0;
+
+        if (IsRunning)
+        {
+            _discardPendingResults = true;
+            _cts?.Cancel();
+            _cts = null;
+            IsRunning = false;
+        }
+
+        ResetBatchResults();
+        if (hadResults)
+        {
+            ProgressText = "模型已更換，批次檢測結果已清除，請重新執行批次檢測";
+            _main.StatusBarMessage = ProgressText;
+        }
+    }
+
+    private void ResetBatchResults()
+    {
+        _allResults.Clear();
+        FilteredResults.Clear();
+        SelectedResult = null;
+        SelectedBox = null;
+        SelectedDetections.Clear();
+        SelectedImage = null;
+        IsSelectedNg = false;
+        UpdateSummary();
+        ProgressCurrent = 0;
+        ProgressTotal = 1;
+        _main.ReplaceSessionResults(_allResults);
+    }
+
     partial void OnSelectedResultChanged(InspectionResult? value)
     {
         SelectedBox = null;
@@ -124,6 +174,7 @@ public partial class BatchInspectionViewModel : ObservableObject
 
         _cts = new CancellationTokenSource();
         IsRunning = true;
+        _discardPendingResults = false;
         _allResults.Clear();
         FilteredResults.Clear();
         SelectedResult = null;
@@ -158,6 +209,7 @@ public partial class BatchInspectionViewModel : ObservableObject
                     int step = i + 1;
                     Application.Current?.Dispatcher.Invoke(() =>
                     {
+                        if (_discardPendingResults) return;
                         _allResults.Add(res);
                         if (MatchesFilter(res))
                             FilteredResults.Add(res);

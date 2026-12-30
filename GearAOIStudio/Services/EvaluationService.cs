@@ -406,9 +406,13 @@ public sealed class EvaluationService
             bool hasPredWrong = result.AnomalyTypes.Contains(AnomalyType.WrongPart);
             if (hasGtWrong) summary.GtWrongPartImages++;
             if (hasGtWrong == hasPredWrong) summary.WrongPartCorrectImages++;
+            if (hasGtWrong && hasPredWrong) summary.WrongPartDetectedImages++;
 
             bool hasGtDefect = expAnomalies.Contains(AnomalyType.Defect);
             bool hasPredDefect = result.AnomalyTypes.Contains(AnomalyType.Defect);
+            if (hasGtDefect) summary.GtDefectImages++;
+            if (hasGtDefect == hasPredDefect) summary.DefectCorrectImages++;
+            if (hasGtDefect && hasPredDefect) summary.DefectDetectedImages++;
 
             var row = new ImageEvaluationRow
             {
